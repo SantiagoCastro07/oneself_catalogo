@@ -37,23 +37,23 @@
     ],
     "empaque": {
       "_nota": "Opción 'Es para regalo' en el pedido. precio = costo del empaque (0 = gratis). Lo que diga 'detalle' se muestra al cliente.",
-      "precio": 0,
+      "precio": 5000,
       "detalle": "Caja de regalo con moño y tarjeta escrita a mano con tu mensaje."
     },
     "_notaDias": "Los 12 días de OneSelf: cada día un perfume con descuento solo ese día (decants, no frascos). descuento = 0.2 es 20%. Necesita que la web se recompile cada medianoche (workflow 'Recompilar diario').",
     "dias": [
       { "fecha": "2026-12-13", "perfume": "eros-edp", "descuento": 0.24 },
       { "fecha": "2026-12-14", "perfume": "yara", "descuento": 0.24 },
-      { "fecha": "2026-12-15", "perfume": "khamrah-qahwa", "descuento": 0.24 },
+      { "fecha": "2026-12-15", "perfume": "hawas-tropical", "descuento": 0.24 },
       { "fecha": "2026-12-16", "perfume": "le-male-elixir", "descuento": 0.24 },
       { "fecha": "2026-12-17", "perfume": "bright-crystal", "descuento": 0.24 },
-      { "fecha": "2026-12-18", "perfume": "9pm", "descuento": 0.24 },
+      { "fecha": "2026-12-18", "perfume": "club-de-nuit-urban-man-elixir", "descuento": 0.24 },
       { "fecha": "2026-12-19", "perfume": "stronger-with-you-intensely", "descuento": 0.24 },
-      { "fecha": "2026-12-20", "perfume": "club-de-nuit-urban-man-elixir", "descuento": 0.24 },
-      { "fecha": "2026-12-21", "perfume": "amethyst", "descuento": 0.24 },
+      { "fecha": "2026-12-20", "perfume": "sauvage-edp", "descuento": 0.24 },
+      { "fecha": "2026-12-21", "perfume": "valentino-born-in-roma-intense", "descuento": 0.24 },
       { "fecha": "2026-12-22", "perfume": "one-million-lucky", "descuento": 0.24 },
-      { "fecha": "2026-12-23", "perfume": "sauvage-edp", "descuento": 0.24 },
-      { "fecha": "2026-12-24", "perfume": "valentino-born-in-roma-intense", "descuento": 0.24 }
+      { "fecha": "2026-12-23", "perfume": "212-vip-black", "descuento": 0.24 },
+      { "fecha": "2026-12-24", "perfume": "tropikalys-karma", "descuento": 0.24 }
     ]
   },
   "regalo": {
