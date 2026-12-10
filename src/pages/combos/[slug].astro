@@ -7,6 +7,8 @@ import { ETIQUETA_TAMANO } from '../../lib/catalogo';
 import { combosActivos, ahorroMaximo, type ComboResuelto } from '../../lib/combos';
 import { pesos, enlaceWhatsapp } from '../../lib/whatsapp';
 import tienda from '../../data/tienda.json';
+import { slugsCombosNavidad, empaqueRegalo } from '../../lib/navidad';
+import MonoRegalo from '../../components/MonoRegalo.astro';
 
 export async function getStaticPaths() {
   const combos = await combosActivos();
@@ -20,6 +22,8 @@ const pedibles = c.opciones.filter((o) => o.estado !== 'agotado');
 const inicial = pedibles.find((o) => o.tamano === '5ml') || pedibles[0] || c.opciones[0];
 const sinStock = c.agotado;
 const ahorro = ahorroMaximo(c);
+const navidad = slugsCombosNavidad().includes(c.combo.id); // combo de Navidad: ficha decorada
+const empaque = empaqueRegalo();
 
 const miniatura = await getImage({ src: d.imagen, width: 128, format: 'webp' });
 const og = await getImage({ src: d.imagen, width: 1200, format: 'png' });
@@ -75,7 +79,8 @@ const datosCliente = {
     </nav>
 
     <div class="ficha__grid">
-      <div class="galeria">
+      <div class:list={['galeria', { 'galeria--navidad': navidad }]}>
+        {navidad && <span class="gnav__mono"><MonoRegalo /></span>}
         <div class="galeria__foto">
           <Image src={d.imagen} alt={titulo} widths={[600, 900, 1200]} sizes="(min-width: 1024px) 620px, 100vw" loading="eager" fetchpriority="high" />
         </div>
@@ -83,9 +88,10 @@ const datosCliente = {
       </div>
 
       <div class="info">
-        {c.marca && c.combo.data.marca ? <a class="info__marca" href={url(`marcas/${c.combo.data.marca.id}`)}>{c.marca}</a> : <span class="info__marca">Combo</span>}
+        {navidad ? <span class="info__navidad">🎄 Combo de Navidad · listo para regalar</span> : c.marca && c.combo.data.marca ? <a class="info__marca" href={url(`marcas/${c.combo.data.marca.id}`)}>{c.marca}</a> : <span class="info__marca">Combo</span>}
         <h1 class="display info__nombre">{d.nombre}</h1>
         <p class="info__meta">{n} decants · {nombres.join(', ')}</p>
+        {navidad && empaque && <p class="info__empaque">🎁 Al finalizar tu pedido marca <strong>"Es para regalo"</strong> y te lo enviamos en caja con moño y tarjeta con tu mensaje{empaque.precio ? ` (+$${empaque.precio.toLocaleString('es-CO')})` : ''}.</p>}
 
         <p class="info__precio"><span data-precio>{pesos(inicial.precio)}</span> <s class="info__antes" data-antes hidden></s> <span class="info__dto" data-dto hidden></span> <span class="info__precio-tam muted" data-precio-tam>{n} × {ETIQUETA_TAMANO[inicial.tamano]}</span></p>
         <p class="ahorro" data-ahorro hidden></p>
@@ -176,6 +182,15 @@ const datosCliente = {
   .galeria { position: relative; margin: 0 calc(var(--gutter) * -1); background: var(--bg-photo); }
   .galeria__foto { aspect-ratio: 4 / 3; }
   .galeria__foto img { width: 100%; height: 100%; object-fit: contain; padding: 4%; }
+  .galeria--navidad { background:
+      radial-gradient(rgba(243,213,138,.55) 1px, transparent 1.6px) 0 0 / 26px 26px,
+      radial-gradient(rgba(255,255,255,.35) 1px, transparent 1.6px) 13px 13px / 26px 26px,
+      radial-gradient(120% 100% at 50% 110%, #FFF8E7 0%, #F3EBD6 38%, #2E6B52 39%, #17533F 70%, #0C3326 100%);
+    box-shadow: inset 0 0 0 2px #C9A24A, inset 0 0 0 6px rgba(201,162,74,.25); }
+  .galeria--navidad img { filter: drop-shadow(0 12px 18px rgba(0,0,0,.3)); }
+  .gnav__mono { position: absolute; z-index: 2; top: -8px; left: 50%; width: 84px; margin-left: -42px; }
+  .info__navidad { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: #C8202F; padding: 4px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px #E9C774; }
+  .info__empaque { margin-top: var(--s3); padding: var(--s3); font-size: 14px; background: #FFF6F7; border: 1px solid #F6C6CB; border-radius: 8px; }
   .sello-ficha { position: absolute; top: 12px; left: var(--gutter); background: var(--ink); color: var(--on-ink); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; }
 
   .info__marca { display: inline-block; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
