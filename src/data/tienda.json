@@ -30,7 +30,7 @@
     "corteNacional": "2026-12-19T23:59:59-05:00",
     "corteLocal": "2026-12-23T18:00:00-05:00",
     "_notaCombos": "Slugs de los combos navideños (la dirección web del combo en el Manager). Los que no existan o no estén publicados se ignoran.",
-    "combos": ["combo-decembrino", "decembrina", "combo-pareja", "nochebuena-el", "nochebuena-ella"],
+    "combos": ["combo-decembrino", "combo-decembrina", "combo-pareja", "nochebuena-el", "nochebuena-ella"],
     "anuncios": [
       "Pide hasta el 19 de diciembre y llega antes de Nochebuena",
       "¿Es un regalo? Te lo enviamos listo para regalar"
