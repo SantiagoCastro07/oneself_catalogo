@@ -1,0 +1,112 @@
+---
+// Los 12 días de OneSelf (tienda.json → navidad.dias): un perfume con descuento cada día.
+// Se arma al compilar con la fecha de Colombia; la web se recompila cada medianoche, y el precio
+// rebajado lo pone scripts/descargar-catalogo.mjs. Los días que vienen se ven como regalos cerrados.
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+import { url } from '../lib/url';
+import { diasNavidad, hoyCompilacion, fechaLarga } from '../lib/navidad';
+import { formatoPrecio, pedible, type Perfume } from '../lib/catalogo';
+
+const dias = diasNavidad();
+const hoy = hoyCompilacion();
+const ultimo = dias.at(-1)?.fecha ?? '';
+const activo = dias.length > 0 && hoy <= ultimo;
+const delDia = dias.find((d) => d.fecha === hoy);
+const p = delDia ? ((await getEntry('perfumes', delDia.perfume)) as Perfume | undefined) : undefined;
+const ofertas = p ? p.data.variantes.filter((v) => v.tamano !== 'frasco' && pedible(v)) : [];
+const desde = ofertas.length ? ofertas.reduce((a, b) => (b.precio < a.precio ? b : a)) : undefined;
+const nombres = Object.fromEntries(await Promise.all(dias.filter((d) => d.fecha < hoy).map(async (d) =>
+  [d.fecha, ((await getEntry('perfumes', d.perfume)) as Perfume | undefined)?.data.nombre ?? ''])));
+const dia = (f: string) => Number(f.slice(8, 10));
+---
+{activo && (
+  <section class="doce" data-doce data-hoy={hoy}>
+    <div class="wrap">
+      <p class="doce__eyebrow">Del {fechaLarga(dias[0].fecha + 'T12:00:00-05:00')} al {fechaLarga(ultimo + 'T12:00:00-05:00')}</p>
+      <h2 class="display doce__tit">Los 12 días de OneSelf</h2>
+      <p class="doce__intro">Cada día destapamos un perfume con precio especial, solo por 24 horas. Vuelve mañana para ver el siguiente regalo.</p>
+
+      {p && desde && delDia ? (
+        <a class="doce__hoy" href={url(`perfume/${p.id}`)} data-doce-hoy>
+          <div class="doce__foto"><Image src={p.data.imagenes[0]} alt={p.data.nombre} widths={[240, 360, 480]} sizes="(min-width: 768px) 240px, 45vw" loading="lazy" /></div>
+          <div class="doce__info">
+            <p class="doce__solo">Solo hoy: {Math.round(delDia.descuento * 100)}% menos</p>
+            <p class="doce__nombre display">{p.data.nombre}</p>
+            <p class="doce__precio">Decants desde <strong>{formatoPrecio(desde.precio)}</strong>{desde.antes && <s>{formatoPrecio(desde.antes)}</s>}</p>
+            <span class="doce__ver">Ver oferta de hoy →</span>
+          </div>
+        </a>
+      ) : (
+        <p class="doce__pronto" data-doce-hoy>El primer regalo se destapa el {fechaLarga(dias[0].fecha + 'T12:00:00-05:00')}.</p>
+      )}
+
+      <ol class="doce__cal">
+        {dias.map((d) => {
+          const estado = d.fecha < hoy ? 'pasado' : d.fecha === hoy ? 'hoy' : 'futuro';
+          return (
+            <li class:list={['doce__dia', `is-${estado}`]} data-fecha={d.fecha}>
+              <span class="doce__num">{dia(d.fecha)}</span>
+              <span class="doce__mes">dic</span>
+              {estado === 'pasado' && <span class="doce__ya">{nombres[d.fecha]}</span>}
+              {estado === 'hoy' && <span class="doce__ya">¡Hoy!</span>}
+              {estado === 'futuro' && <svg class="doce__caja" viewBox="0 0 24 24" aria-label="Regalo sin abrir"><path d="M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9C10 4 6 4 6.5 6.5S11 9 12 9c1 0 6 0 5.5-2.5S14 4 12 9z" /></svg>}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  </section>
+)}
+
+<style>
+  .doce { margin-top: var(--s7); padding: var(--s7) 0; background: linear-gradient(180deg, #0C3326, #08261C); color: #FFF8E7; position: relative; overflow: hidden; }
+  .doce::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(243,213,138,.18) 1px, transparent 1.5px); background-size: 26px 26px; pointer-events: none; }
+  .doce .wrap { position: relative; }
+  .doce__eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #E9C774; }
+  .doce__tit { font-size: 30px; margin-top: var(--s2); color: #fff; }
+  .doce__intro { margin-top: var(--s2); max-width: 56ch; color: rgba(255,248,231,.85); }
+  .doce__hoy { margin-top: var(--s5); display: grid; grid-template-columns: 40% 1fr; gap: var(--s4); align-items: center; background: #FFF8E7; color: var(--ink); border-radius: 12px; padding: var(--s4); box-shadow: 0 0 0 3px #C9A24A, 0 12px 40px rgba(0,0,0,.35); transition: transform var(--t); }
+  .doce__hoy:hover { transform: translateY(-2px); }
+  .doce__foto { aspect-ratio: 1; display: grid; place-items: center; background: #fff; border-radius: 8px; }
+  .doce__foto img { width: 85%; height: 85%; object-fit: contain; }
+  .doce__solo { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; background: #C8202F; color: #fff; padding: 4px 10px; border-radius: 999px; }
+  .doce__nombre { font-size: 24px; margin-top: var(--s2); line-height: 1.1; }
+  .doce__precio { margin-top: var(--s2); }
+  .doce__precio strong { font-size: 20px; }
+  .doce__precio s { margin-left: 8px; color: var(--ink-3); }
+  .doce__ver { display: inline-block; margin-top: var(--s3); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .doce__pronto { margin-top: var(--s5); font-size: 18px; color: #F3D58A; }
+  .doce__cal { margin-top: var(--s5); display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); list-style: none; padding: 0; }
+  .doce__dia { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: var(--s3) var(--s1); min-height: 92px; border: 1px solid rgba(243,213,138,.3); border-radius: 10px; text-align: center; }
+  .doce__num { font-family: var(--font-display); font-size: 24px; line-height: 1; color: #fff; }
+  .doce__mes { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,248,231,.6); }
+  .doce__ya { margin-top: 4px; font-size: 11.5px; line-height: 1.25; color: rgba(255,248,231,.75); }
+  .doce__caja { width: 26px; height: 26px; margin-top: 4px; fill: none; stroke: #E9C774; stroke-width: 1.5; stroke-linejoin: round; animation: caja 3s ease-in-out infinite; }
+  .doce__dia:nth-child(odd) .doce__caja { animation-delay: -1.5s; }
+  @keyframes caja { 0%, 100% { transform: rotate(0); } 8% { transform: rotate(-8deg); } 16% { transform: rotate(8deg); } 24% { transform: rotate(0); } }
+  .doce__dia.is-pasado { opacity: .5; }
+  .doce__dia.is-hoy { background: #C9A24A; border-color: #C9A24A; }
+  .doce__dia.is-hoy .doce__num, .doce__dia.is-hoy .doce__mes, .doce__dia.is-hoy .doce__ya { color: #0C3326; font-weight: 600; }
+  @media (min-width: 768px) {
+    .doce { padding: var(--s8) 0; }
+    .doce__tit { font-size: 40px; }
+    .doce__hoy { grid-template-columns: 240px 1fr; max-width: 640px; }
+    .doce__nombre { font-size: 30px; }
+    .doce__cal { grid-template-columns: repeat(6, 1fr); }
+  }
+  @media (min-width: 1100px) { .doce__cal { grid-template-columns: repeat(12, 1fr); } }
+</style>
+
+<script>
+  // Si la página quedó de un día anterior (la web aún no se recompiló hoy), no mostrar una oferta vencida.
+  const el = document.querySelector<HTMLElement>('[data-doce]');
+  if (el) {
+    const hoy = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+    if (hoy > el.dataset.hoy!) {
+      const tarjeta = el.querySelector<HTMLElement>('[data-doce-hoy]');
+      if (tarjeta) { const p = document.createElement('p'); p.className = 'doce__pronto'; p.textContent = 'Estamos destapando el regalo de hoy. Recarga en unos minutos.'; tarjeta.replaceWith(p); }
+      el.querySelectorAll<HTMLElement>('[data-fecha]').forEach((d) => { if (d.dataset.fecha! < hoy) { d.classList.remove('is-hoy'); d.classList.add('is-pasado'); } });
+    }
+  }
+</script>

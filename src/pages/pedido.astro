@@ -6,11 +6,13 @@ import Icono from '../components/Icono.astro';
 import tienda from '../data/tienda.json';
 import departamentos from '../data/departamentos.json';
 import { url } from '../lib/url';
+import { empaqueRegalo } from '../lib/navidad';
+const empaque = empaqueRegalo();
 const pagos: string[] = tienda.metodosPago || [];
 ---
 <Base titulo="Finalizar pedido" noindex simple>
   <script is:inline type="application/json" id="reglas-envio" set:html={JSON.stringify(tienda.envios)} />
-  <div class="pedido" data-pedido data-numero={tienda.whatsapp} data-datos={url('catalogo.json').replace(/\/$/, '')} data-base={url()}>
+  <div class="pedido" data-pedido data-empaque={empaque ? String(empaque.precio || 0) : undefined} data-numero={tienda.whatsapp} data-datos={url('catalogo.json').replace(/\/$/, '')} data-base={url()}>
     <details class="resumen-movil" data-resumen-movil>
       <summary class="wrap">
         <span>Resumen del pedido <span class="flecha" aria-hidden="true"></span></span>
@@ -114,6 +116,23 @@ const pagos: string[] = tienda.metodosPago || [];
               )}
             </section>
 
+            {empaque && (
+              <section class="form__sec regalo-op">
+                <label class="check regalo-op__check"><input type="checkbox" name="esRegalo" data-es-regalo /> <span>🎁 <strong>Es para regalo</strong> {empaque.precio ? `(+$${empaque.precio.toLocaleString('es-CO')})` : '(sin costo)'}</span></label>
+                {empaque.detalle && <p class="regalo-op__det muted">{empaque.detalle}</p>}
+                <div class="regalo-op__campos" data-regalo-campos hidden>
+                  <div class="campo">
+                    <label for="regaloPara">Para <span class="opc">(opcional)</span></label>
+                    <input id="regaloPara" name="regaloPara" maxlength="60" placeholder="Ej. Mamá, Andrés" autocomplete="off" />
+                  </div>
+                  <div class="campo">
+                    <label for="regaloMensaje">Mensaje para la tarjeta <span class="opc">(opcional)</span></label>
+                    <textarea id="regaloMensaje" name="regaloMensaje" rows="3" maxlength="220" placeholder="Ej. Feliz Navidad, que este aroma te acompañe todo el año."></textarea>
+                  </div>
+                </div>
+              </section>
+            )}
+
             <section class="form__sec">
               <div class="campo">
                 <label for="notas">Notas para el pedido <span class="opc">(opcional)</span></label>
@@ -147,6 +166,7 @@ const pagos: string[] = tienda.metodosPago || [];
             <ul class="resumen__lista" data-lineas></ul>
             <p class="resumen__aviso" data-aviso hidden></p>
             <div class="resumen__fila"><span data-n-articulos>Subtotal</span><span data-subtotal></span></div>
+            <div class="resumen__fila" data-fila-empaque hidden><span>Empaque de regalo</span><span data-empaque-precio></span></div>
             <div class="resumen__fila"><span data-envio-nombre>Envío</span><span data-envio-precio class="muted">Ingresa tu ciudad</span></div>
             <div class="envgratis resumen__faltante" data-faltante hidden>
               <p class="envgratis__txt" data-envgratis-txt></p>
@@ -204,6 +224,10 @@ const pagos: string[] = tienda.metodosPago || [];
   .opcion:last-child { border-bottom: 0; }
   .opcion input, .check input { accent-color: var(--ink); width: 18px; height: 18px; margin: 0; }
   .check { display: flex; gap: var(--s3); align-items: center; font-size: 14px; cursor: pointer; }
+  .regalo-op { border: 1px solid #F6C6CB; background: #FFF6F7; border-radius: 10px; padding: var(--s4); }
+  .regalo-op__check { font-size: 15px; }
+  .regalo-op__det { font-size: 13px; margin: var(--s1) 0 0 calc(18px + var(--s3)); }
+  .regalo-op__campos { margin-top: var(--s4); }
   .pedido__enviar { margin-top: var(--s5); height: 52px; font-size: 16px; }
   .pedido__nota { font-size: 13px; margin-top: var(--s3); text-align: center; }
 
@@ -277,6 +301,15 @@ const pagos: string[] = tienda.metodosPago || [];
   const slotMovil = raiz.querySelector<HTMLElement>('[data-slot-movil]')!;
   const slotEscritorio = raiz.querySelector<HTMLElement>('[data-slot-escritorio]')!;
   const numero = raiz.dataset.numero!;
+  // Empaque de regalo (temporada navideña): precio en data-empaque; sin el atributo no hay opción
+  const precioEmpaque = raiz.dataset.empaque != null ? Number(raiz.dataset.empaque) || 0 : null;
+  const chkRegalo = form.querySelector<HTMLInputElement>('[data-es-regalo]');
+  const esRegalo = () => !!chkRegalo?.checked;
+  const costoEmpaque = () => (esRegalo() && precioEmpaque ? precioEmpaque : 0);
+  chkRegalo?.addEventListener('change', () => {
+    form.querySelector<HTMLElement>('[data-regalo-campos]')!.hidden = !esRegalo();
+    pintar();
+  });
   const base = raiz.dataset.base!;
 
   // Un solo bloque de resumen: se mueve entre el desplegable (móvil) y la columna (escritorio)
@@ -317,9 +350,12 @@ const pagos: string[] = tienda.metodosPago || [];
     resumen.querySelector('[data-subtotal]')!.textContent = pesos(total);
     pintarProgresoEnvio(resumen.querySelector<HTMLElement>('[data-regalo]')!, progresoRegalo(total), { contexto: contextoRegalo() });
     const costoEnvio = envio && !precioPendiente(envio) ? envio.precio : 0;
-    resumen.querySelector('[data-total]')!.textContent = pesos(total + costoEnvio);
+    const filaEmpaque = resumen.querySelector<HTMLElement>('[data-fila-empaque]')!;
+    filaEmpaque.hidden = !esRegalo();
+    resumen.querySelector('[data-empaque-precio]')!.textContent = costoEmpaque() ? pesos(costoEmpaque()) : 'Gratis';
+    resumen.querySelector('[data-total]')!.textContent = pesos(total + costoEnvio + costoEmpaque());
     resumen.querySelector('[data-n-articulos]')!.textContent = `Subtotal · ${n} ${n === 1 ? 'artículo' : 'artículos'}`;
-    raiz.querySelector('[data-total-corto]')!.textContent = pesos(total + costoEnvio);
+    raiz.querySelector('[data-total-corto]')!.textContent = pesos(total + costoEnvio + costoEmpaque());
     const vacio = val.length === 0;
     raiz.querySelector<HTMLElement>('[data-vacio]')!.hidden = !vacio;
     form.hidden = vacio;
@@ -460,6 +496,7 @@ const pagos: string[] = tienda.metodosPago || [];
       detalle: g('detalle'), barrio: g('barrio'), pago: g('pago'), notas: g('notas'),
       envio: envioActual ? { nombre: envioActual.nombre, precio: envioActual.precio, motivo: envioActual.motivo } : undefined,
       codigo: codigoPromo() || undefined,
+      empaque: esRegalo() ? { precio: costoEmpaque(), para: g('regaloPara'), mensaje: g('regaloMensaje') } : undefined,
       regalo: ganaRegalo(lineasValidas().reduce((s, i) => s + i.precio * i.cantidad, 0)) ? textoRegalo() : undefined,
       frasco: (() => {
         const b = beneficiosFrasco();
@@ -470,7 +507,7 @@ const pagos: string[] = tienda.metodosPago || [];
     };
     try {
       if (fd.has('recordar')) {
-        const { notas, pago, envio, codigo, regalo, frasco, ...resto } = datos;
+        const { notas, pago, envio, codigo, regalo, frasco, empaque, ...resto } = datos;
         localStorage.setItem(CLAVE_DATOS, JSON.stringify({ ...resto, telefono: g('telefono') }));
       } else localStorage.removeItem(CLAVE_DATOS);
     } catch {}

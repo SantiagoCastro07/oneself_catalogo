@@ -23,6 +23,39 @@
     "desde": "2026-11-26T22:00:00-05:00",
     "hasta": "2026-11-29T23:59:59-05:00"
   },
+  "navidad": {
+    "_nota": "Temporada navideña: decoración, banner, gorrito en el logo, sección de combos navideños, buscador de regalos y opción de regalo en el pedido. Todo se ve entre 'desde' y 'hasta' (hora de Colombia) y se apaga solo al recompilar después. Para apagarla ya: \"hasta\": \"\".",
+    "desde": "2026-12-01T00:00:00-05:00",
+    "hasta": "2027-01-06T23:59:59-05:00",
+    "corteNacional": "2026-12-19T23:59:59-05:00",
+    "corteLocal": "2026-12-23T18:00:00-05:00",
+    "_notaCombos": "Slugs de los combos navideños (la dirección web del combo en el Manager). Los que no existan o no estén publicados se ignoran.",
+    "combos": ["combo-decembrino", "combo-decembrina", "combo-pareja", "nochebuena-el", "nochebuena-ella"],
+    "anuncios": [
+      "Pide hasta el 19 de diciembre y llega antes de Nochebuena",
+      "¿Es un regalo? Te lo enviamos listo para regalar"
+    ],
+    "empaque": {
+      "_nota": "Opción 'Es para regalo' en el pedido. precio = costo del empaque (0 = gratis). Lo que diga 'detalle' se muestra al cliente.",
+      "precio": 5000,
+      "detalle": "Caja de regalo con moño y tarjeta escrita a mano con tu mensaje."
+    },
+    "_notaDias": "Los 12 días de OneSelf: cada día un perfume con descuento solo ese día (decants, no frascos). descuento = 0.2 es 20%. Necesita que la web se recompile cada medianoche (workflow 'Recompilar diario').",
+    "dias": [
+      { "fecha": "2026-12-13", "perfume": "eros-edp", "descuento": 0.24 },
+      { "fecha": "2026-12-14", "perfume": "yara", "descuento": 0.24 },
+      { "fecha": "2026-12-15", "perfume": "hawas-tropical", "descuento": 0.24 },
+      { "fecha": "2026-12-16", "perfume": "le-male-elixir", "descuento": 0.24 },
+      { "fecha": "2026-12-17", "perfume": "bright-crystal", "descuento": 0.24 },
+      { "fecha": "2026-12-18", "perfume": "club-de-nuit-urban-man-elixir", "descuento": 0.24 },
+      { "fecha": "2026-12-19", "perfume": "stronger-with-you-intensely", "descuento": 0.24 },
+      { "fecha": "2026-12-20", "perfume": "sauvage-edp", "descuento": 0.24 },
+      { "fecha": "2026-12-21", "perfume": "valentino-born-in-roma-intense", "descuento": 0.24 },
+      { "fecha": "2026-12-22", "perfume": "one-million-lucky", "descuento": 0.24 },
+      { "fecha": "2026-12-23", "perfume": "212-vip-black", "descuento": 0.24 },
+      { "fecha": "2026-12-24", "perfume": "tropikalys-karma", "descuento": 0.24 }
+    ]
+  },
   "regalo": {
     "_nota": "Decant de regalo por compra. 'desde' = monto normal del pedido (productos, sin envío); 'promoDesde' = monto mientras la promo está vigente (entre promo.desde y promo.hasta). Sin esta sección no hay regalo.",
     "texto": "un decant de 3 ml sorpresa",
@@ -36,8 +69,7 @@
     "probaste": "Si ya compraste este perfume en decant, te descontamos lo que pagaste por él"
   },
   "anuncios": [
-    "BLACK FRIDAY: 10% en todo y combos con hasta 20% de descuento",
-    "Frascos completos: decant de 5 ml de regalo y envío incluido",
+    "Frascos completos con envío incluido",
     "Envíos a toda Colombia",
     "Pedidos por WhatsApp",
     "Decants de 3, 5 y 10 ml",

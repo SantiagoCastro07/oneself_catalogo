@@ -1,0 +1,204 @@
+---
+// Buscador de regalos: tres preguntas (para quién, qué estilo, cuánto gastar) y recomendaciones
+// de perfumes y combos del catálogo. Todo se decide en el navegador con los datos de abajo.
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+import { perfumesActivos, mapaMarcas, agotado, pedible } from '../lib/catalogo';
+import { combosActivos } from '../lib/combos';
+import { empaqueRegalo, navidad, navidadActiva, fechaLarga } from '../lib/navidad';
+
+const marcas = await mapaMarcas();
+const perfumes = await Promise.all((await perfumesActivos()).filter((p) => !agotado(p)).map(async (p) => ({
+  t: 'p', id: p.id, n: p.data.nombre, m: marcas[p.data.marca.id], g: p.data.genero, f: p.data.familias,
+  u: url(`perfume/${p.id}`),
+  i: (await getImage({ src: p.data.imagenes[0], width: 240, height: 240, format: 'webp' })).src,
+  v: Object.fromEntries(p.data.variantes.filter(pedible).map((v) => [v.tamano, v.precio])),
+})));
+const combos = await Promise.all((await combosActivos()).filter((c) => !c.agotado).map(async (c) => {
+  const gs = new Set(c.perfumes.map((p) => p.data.genero));
+  return {
+    t: 'c', id: c.combo.id, n: c.combo.data.nombre, m: c.perfumes.map((p) => p.data.nombre).join(' + '),
+    // Un combo es "de él" si tiene perfumes de hombre y ninguno de mujer (y al revés); si mezcla ambos, unisex
+    g: gs.has('hombre') && !gs.has('mujer') ? 'hombre' : gs.has('mujer') && !gs.has('hombre') ? 'mujer' : 'unisex', f: [...new Set(c.perfumes.flatMap((p) => p.data.familias))],
+    u: url(`combos/${c.combo.id}`),
+    i: (await getImage({ src: c.combo.data.imagen, width: 360, format: 'webp' })).src,
+    v: Object.fromEntries(c.opciones.filter((o) => o.estado !== 'agotado').map((o) => [o.tamano, o.precio])),
+  };
+}));
+const empaque = empaqueRegalo();
+const corte = navidadActiva() && navidad?.corteNacional ? fechaLarga(navidad.corteNacional) : '';
+const descripcion = 'Encuentra el perfume perfecto para regalar en tres preguntas: para quién es, qué estilo le gusta y cuánto quieres gastar.';
+---
+<Base titulo="Encuentra el regalo" descripcion={descripcion}>
+  <section class="wrap regalos" data-regalos>
+    <header class="regalos__cab">
+      <p class="eyebrow">Buscador de regalos</p>
+      <h1 class="display regalos__tit">Encuentra el regalo perfecto</h1>
+      <p class="muted regalos__intro">Tres preguntas y te mostramos los perfumes y combos que más le van a gustar.{corte && ` Pide hasta el ${corte} y llega antes de Nochebuena.`}</p>
+    </header>
+
+    <ol class="pasos-r" aria-label="Preguntas">
+      <li class="preg" data-preg="para">
+        <h2 class="preg__tit"><span>1</span> ¿Para quién es?</h2>
+        <div class="preg__ops">
+          <button type="button" data-v="hombre"><b>👨</b>Para él</button>
+          <button type="button" data-v="mujer"><b>👩</b>Para ella</button>
+          <button type="button" data-v="todos"><b>🎁</b>Me da igual</button>
+        </div>
+      </li>
+      <li class="preg" data-preg="estilo">
+        <h2 class="preg__tit"><span>2</span> ¿Qué estilo le va?</h2>
+        <div class="preg__ops">
+          <button type="button" data-v="dulce"><b>🍯</b>Dulce y cálido<small>vainilla, ámbar, café</small></button>
+          <button type="button" data-v="fresco"><b>🌊</b>Fresco y limpio<small>cítrico, marino, verde</small></button>
+          <button type="button" data-v="intenso"><b>🔥</b>Intenso y elegante<small>especias, maderas</small></button>
+          <button type="button" data-v="floral"><b>🌸</b>Floral y frutal<small>flores, frutas</small></button>
+          <button type="button" data-v="todos"><b>✨</b>No sé</button>
+        </div>
+      </li>
+      <li class="preg" data-preg="plata">
+        <h2 class="preg__tit"><span>3</span> ¿Cuánto quieres gastar?</h2>
+        <div class="preg__ops">
+          <button type="button" data-v="50000"><b>$</b>Hasta $50.000</button>
+          <button type="button" data-v="100000"><b>$$</b>Hasta $100.000</button>
+          <button type="button" data-v="300000"><b>$$$</b>Más de $100.000</button>
+        </div>
+      </li>
+    </ol>
+
+    <div class="res" data-res hidden>
+      <h2 class="display res__tit">Te recomendamos</h2>
+      <div class="res__rejilla" data-lista></div>
+      <p class="res__vacio muted" data-vacio hidden>No encontramos algo exacto con esas respuestas. Prueba con otro estilo o presupuesto, o <a href={url('catalogo')}>mira todo el catálogo</a>.</p>
+      <button type="button" class="btn btn--sec res__otra" data-reiniciar>Empezar de nuevo</button>
+    </div>
+
+    {empaque && (
+      <aside class="empaque">
+        <p class="empaque__tit">🎁 Te lo enviamos listo para regalar</p>
+        <p class="muted">{empaque.detalle} {empaque.precio ? `Cuesta $${empaque.precio.toLocaleString('es-CO')}.` : 'Sin costo adicional.'} Márcalo al hacer tu pedido.</p>
+      </aside>
+    )}
+  </section>
+  <script type="application/json" id="datos-regalos" set:html={JSON.stringify([...combos, ...perfumes])} />
+</Base>
+
+<style>
+  .regalos { padding-top: var(--s5); padding-bottom: var(--s8); }
+  .regalos__tit { font-size: 32px; margin-top: var(--s2); }
+  .regalos__intro { margin-top: var(--s2); max-width: 58ch; }
+  .pasos-r { list-style: none; padding: 0; margin-top: var(--s6); display: grid; gap: var(--s5); }
+  .preg { transition: opacity var(--t); }
+  .preg.is-off { opacity: .35; pointer-events: none; }
+  .preg__tit { font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: var(--s2); }
+  .preg__tit span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--on-ink); font-size: 13px; }
+  .preg__ops { margin-top: var(--s3); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .preg__ops button { display: grid; justify-items: center; gap: 2px; padding: var(--s4) var(--s2); border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 15px; font-weight: 500; transition: border-color var(--t), background var(--t), transform var(--t); }
+  .preg__ops button:hover { border-color: var(--ink); transform: translateY(-1px); }
+  .preg__ops button b { font-size: 24px; font-weight: 400; line-height: 1.2; }
+  .preg__ops small { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .preg__ops button.is-on { border-color: #C8202F; background: #FFF1F2; box-shadow: 0 0 0 1px #C8202F; }
+  .res { margin-top: var(--s7); border-top: 1px solid var(--line); padding-top: var(--s6); }
+  .res__tit { font-size: 26px; }
+  .res__rejilla { margin-top: var(--s4); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s3); }
+  .res__rejilla :global(.rec) { display: grid; gap: 4px; align-content: start; }
+  .res__rejilla :global(.rec__foto) { aspect-ratio: 1; background: var(--bg-photo); display: grid; place-items: center; border-radius: 8px; overflow: hidden; }
+  .res__rejilla :global(.rec__foto img) { width: 82%; height: 82%; object-fit: contain; }
+  .res__rejilla :global(.rec--combo .rec__foto img) { width: 96%; height: 96%; }
+  .res__rejilla :global(.rec__etq) { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #C8202F; margin-top: 4px; }
+  .res__rejilla :global(.rec__n) { font-weight: 500; line-height: 1.25; }
+  .res__rejilla :global(.rec__m) { font-size: 13px; color: var(--ink-2); }
+  .res__rejilla :global(.rec__p) { font-size: 14.5px; }
+  .res__vacio a { text-decoration: underline; }
+  .res__otra { margin-top: var(--s6); }
+  .empaque { margin-top: var(--s7); padding: var(--s5); border-radius: 12px; background: #F4F8F5; border: 1px solid #D5E6DB; }
+  .empaque__tit { font-weight: 500; font-size: 17px; margin-bottom: var(--s1); }
+  @media (min-width: 768px) {
+    .regalos__tit { font-size: 44px; }
+    .preg__ops { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .res__rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s6) var(--s5); }
+  }
+</style>
+
+<script>
+  import { pesos, TAMANO_TEXTO } from '../lib/whatsapp';
+  type Item = { t: 'p' | 'c'; id: string; n: string; m: string; g: string; f: string[]; u: string; i: string; v: Record<string, number> };
+  const datos: Item[] = JSON.parse(document.getElementById('datos-regalos')!.textContent!);
+  const raiz = document.querySelector<HTMLElement>('[data-regalos]')!;
+  const pregs = [...raiz.querySelectorAll<HTMLElement>('[data-preg]')];
+  const res = raiz.querySelector<HTMLElement>('[data-res]')!;
+  const lista = res.querySelector<HTMLElement>('[data-lista]')!;
+  const resp: Record<string, string> = {};
+
+  const ESTILOS: Record<string, string[]> = {
+    dulce: ['gourmand', 'ambarado'], fresco: ['acuatico', 'citrico', 'aromatico'],
+    intenso: ['especiado', 'amaderado', 'ambarado'], floral: ['floral', 'frutal'],
+  };
+  // Del tamaño más generoso al más pequeño: se recomienda el mejor que quepa en el presupuesto
+  const ORDEN = ['frasco', '10ml', '5ml', '3ml'];
+
+  function mejorOpcion(x: Item, tope: number, piso: number) {
+    for (const t of ORDEN) {
+      const precio = x.v[t];
+      if (precio && precio <= tope && (t !== 'frasco' || tope > 100000)) return { t, precio, enRango: precio > piso };
+    }
+    return null;
+  }
+
+  function recomendar() {
+    const tope = Number(resp.plata);
+    const piso = tope === 300000 ? 100000 : tope === 100000 ? 50000 : 0;
+    const fams = ESTILOS[resp.estilo] || [];
+    const cand = datos.map((x) => {
+      if (resp.para !== 'todos' && x.g !== resp.para && x.g !== 'unisex') return null;
+      const op = mejorOpcion(x, tope, piso);
+      if (!op) return null;
+      const coincide = fams.length ? x.f.filter((f) => fams.includes(f)).length : 1;
+      if (fams.length && !coincide) return null;
+      const puntos = coincide * 10 + (op.enRango ? 6 : 0) + (x.t === 'c' ? 4 : 0) + (x.g === resp.para ? 2 : 0) + op.precio / tope;
+      return { x, op, puntos };
+    }).filter((c) => !!c).sort((a, b) => b!.puntos - a!.puntos);
+    // Hasta 2 combos y el resto perfumes, 8 en total
+    const combos = cand.filter((c) => c!.x.t === 'c').slice(0, 2);
+    const sueltos = cand.filter((c) => c!.x.t === 'p').slice(0, 8 - combos.length);
+    const elegidos = [...combos, ...sueltos];
+    lista.innerHTML = '';
+    for (const c of elegidos) {
+      const { x, op } = c!;
+      const a = document.createElement('a');
+      a.className = 'rec' + (x.t === 'c' ? ' rec--combo' : '');
+      a.href = x.t === 'p' ? `${x.u}?tam=${op.t}` : x.u;
+      a.innerHTML = `<div class="rec__foto"><img src="${x.i}" alt="" loading="lazy" /></div><p class="rec__etq"></p><p class="rec__n"></p><p class="rec__m"></p><p class="rec__p"></p>`;
+      a.querySelector('.rec__etq')!.textContent = x.t === 'c' ? 'Combo · listo para regalar' : (op.t === 'frasco' ? 'Frasco completo' : `Decant de ${TAMANO_TEXTO[op.t]}`);
+      a.querySelector('.rec__n')!.textContent = x.n;
+      a.querySelector('.rec__m')!.textContent = x.m;
+      a.querySelector('.rec__p')!.textContent = (x.t === 'c' ? `${TAMANO_TEXTO[op.t]} c/u · ` : '') + pesos(op.precio);
+      lista.appendChild(a);
+    }
+    res.querySelector<HTMLElement>('[data-vacio]')!.hidden = elegidos.length > 0;
+    res.hidden = false;
+    res.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function pintar() {
+    pregs.forEach((p, i) => p.classList.toggle('is-off', i > 0 && !resp[pregs[i - 1].dataset.preg!]));
+  }
+  for (const p of pregs) {
+    p.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b) return;
+      resp[p.dataset.preg!] = b.dataset.v!;
+      p.querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b));
+      pintar();
+      if (resp.para && resp.estilo && resp.plata) recomendar();
+      else pregs[pregs.indexOf(p) + 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+  res.querySelector('[data-reiniciar]')!.addEventListener('click', () => {
+    for (const k of Object.keys(resp)) delete resp[k];
+    raiz.querySelectorAll('.is-on').forEach((x) => x.classList.remove('is-on'));
+    res.hidden = true; pintar(); scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  pintar();
+</script>

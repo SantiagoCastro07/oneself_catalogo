@@ -8,6 +8,7 @@ import { CATEGORIAS, MINIMO_EN_MENU } from '../lib/categorias';
 import { datosNavegacion } from '../lib/catalogo';
 import { combosActivos } from '../lib/combos';
 import tienda from '../data/tienda.json';
+import { navidadActiva, anunciosNavidad } from '../lib/navidad';
 
 const { simple = false } = Astro.props as { simple?: boolean };
 const { perfumes, marcasTop } = await datosNavegacion();
@@ -16,6 +17,10 @@ const genero = visibles.filter((c) => c.grupo === 'genero');
 const tipo = visibles.filter((c) => c.grupo === 'tipo');
 const hayNuevos = visibles.some((c) => c.slug === 'nuevos');
 const hayCombos = (await combosActivos()).length > 0;
+const esNavidad = navidadActiva();
+const anuncios = [...anunciosNavidad(), ...tienda.anuncios];
+// Gorro navideño sobre el logo (solo en temporada)
+const gorro = '<svg class="gorro" viewBox="0 0 40 34" aria-hidden="true"><path class="gorro__rojo" d="M6 24C8 12 15 4 25 3c6-.5 10 3 11 8-3-2-6-2.5-8-1 3 4 4 9 3 14Z"/><circle class="gorro__pompon" cx="35.5" cy="12.5" r="3.6"/><rect class="gorro__borde" x="3" y="22" width="31" height="8" rx="4"/></svg>';
 const actual = Astro.url.pathname;
 const esActual = (href: string) => actual === href || (href !== url() && actual.startsWith(href) && href !== url('catalogo'));
 ---
@@ -24,7 +29,7 @@ const esActual = (href: string) => actual === href || (href !== url() && actual.
     <div class="anuncio__pista">
       {[0, 1, 2, 3].map((copia) => (
         <ul class="anuncio__grupo" aria-hidden={copia > 0 ? 'true' : undefined}>
-          {tienda.anuncios.map((t) => <li>{t}</li>)}
+          {anuncios.map((t) => <li>{t}</li>)}
         </ul>
       ))}
     </div>
@@ -35,8 +40,9 @@ const esActual = (href: string) => actual === href || (href !== url() && actual.
     <button class="icon-btn cab__menu" type="button" aria-label="Abrir menú" aria-controls="menu" aria-expanded="false" data-abrir="menu">
       <Icono nombre="menu" />
     </button>
-    <a class="cab__logo display" href={url()} aria-label="OneSelf, inicio"><Image src={logo} alt="" width={64} height={64} class="logo-img" loading="eager" />OneSelf</a>
+    <a class="cab__logo display" href={url()} aria-label="OneSelf, inicio"><span class="logo-caja"><Image src={logo} alt="" width={64} height={64} class="logo-img" loading="eager" />{esNavidad && <Fragment set:html={gorro} />}</span>OneSelf</a>
     <nav class="cab__nav" aria-label="Principal">
+      {esNavidad && <a class="cab__regalos" href={url('regalos')} aria-current={actual.startsWith(url('regalos')) ? 'page' : undefined}>🎁 Regalos</a>}
       <a href={url('catalogo')} aria-current={actual === url('catalogo') ? 'page' : undefined}>Catálogo</a>
       {genero.map((c) => <a href={url(`catalogo/${c.slug}`)} aria-current={esActual(url(`catalogo/${c.slug}`)) ? 'page' : undefined}>{c.corto}</a>)}
       {tipo.map((c) => <a href={url(`catalogo/${c.slug}`)} aria-current={esActual(url(`catalogo/${c.slug}`)) ? 'page' : undefined}>{c.corto}</a>)}
@@ -57,12 +63,13 @@ const esActual = (href: string) => actual === href || (href !== url() && actual.
 
 <aside id="menu" class="panel panel--izq" aria-label="Menú" hidden>
   <div class="panel__cab">
-    <span class="display panel__logo"><Image src={logo} alt="" width={64} height={64} class="logo-img" />OneSelf</span>
+    <span class="display panel__logo"><span class="logo-caja"><Image src={logo} alt="" width={64} height={64} class="logo-img" />{esNavidad && <Fragment set:html={gorro} />}</span>OneSelf</span>
     <button class="icon-btn" type="button" aria-label="Cerrar menú" data-cerrar><Icono nombre="cerrar" /></button>
   </div>
   <nav class="panel__cuerpo">
     <p class="eyebrow menu__tit">Catálogo</p>
     <ul class="menu__lista">
+      {esNavidad && <li><a href={url('regalos')}>🎁 Encuentra el regalo</a></li>}
       <li><a href={url('catalogo')}>Todos los perfumes</a></li>
       {genero.map((c) => <li><a href={url(`catalogo/${c.slug}`)}>{c.corto}</a></li>)}
     </ul>
@@ -121,6 +128,12 @@ const esActual = (href: string) => actual === href || (href !== url() && actual.
   .cab__in { height: var(--header-h); display: grid; grid-template-columns: 88px 1fr 88px; align-items: center; }
   .cab__logo { justify-self: center; font-size: 26px; line-height: 1; display: inline-flex; align-items: center; gap: var(--s2); }
   .logo-img { width: 32px; height: 32px; flex: none; }
+  .logo-caja { position: relative; display: inline-block; flex: none; }
+  .logo-caja :global(.gorro) { position: absolute; width: 26px; height: 22px; left: -6px; top: -13px; transform: rotate(-18deg); transform-origin: bottom center; filter: drop-shadow(0 1px 1px rgba(0,0,0,.15)); animation: gorro 4s ease-in-out infinite; }
+  .logo-caja :global(.gorro__rojo) { fill: #C8202F; }
+  .logo-caja :global(.gorro__pompon), .logo-caja :global(.gorro__borde) { fill: #fff; stroke: #E4E4E4; stroke-width: 1; }
+  @keyframes gorro { 0%, 86%, 100% { transform: rotate(-18deg); } 90% { transform: rotate(-24deg); } 95% { transform: rotate(-13deg); } }
+  .cab__regalos { color: #C8202F; font-weight: 500; }
   .panel__logo { display: inline-flex; align-items: center; gap: var(--s2); }
   .cab__nav { display: none; }
   .cab__acc { justify-self: end; display: flex; }
