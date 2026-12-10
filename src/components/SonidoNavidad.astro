@@ -1,0 +1,70 @@
+---
+// Campanitas navideñas (temporada de tienda.json → navidad). Los navegadores no dejan sonar una página
+// sin que el visitante la toque, así que suenan al primer toque, clic o tecla, una sola vez por visita
+// (sessionStorage). Se sintetizan con Web Audio: sin archivos ni música con derechos. ~2,5 s, volumen bajo.
+import { navidadActiva } from '../lib/navidad';
+const activo = navidadActiva();
+---
+{activo && (
+  <script>
+    const CLAVE = 'oneself_campanas_v1';
+    const yaSono = () => { try { return sessionStorage.getItem(CLAVE) === '1'; } catch { return true; } };
+
+    function campanas() {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const t0 = ctx.currentTime + 0.03;
+      const salida = ctx.createGain();
+      salida.gain.value = 0.16;
+      salida.connect(ctx.destination);
+
+      // Campana: parciales inarmónicos con caída exponencial
+      const campana = (frec: number, t: number, vol = 1, dur = 1.6) => {
+        for (const [r, g] of [[1, 1], [2.76, 0.42], [5.4, 0.2], [8.93, 0.08]]) {
+          const o = ctx.createOscillator();
+          const v = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.value = frec * r;
+          v.gain.setValueAtTime(0, t);
+          v.gain.linearRampToValueAtTime(vol * g, t + 0.005);
+          v.gain.exponentialRampToValueAtTime(0.0001, t + dur / r ** 0.35);
+          o.connect(v).connect(salida);
+          o.start(t); o.stop(t + dur + 0.1);
+        }
+      };
+
+      // Cascabeles de trineo: ráfagas cortas de ruido agudo con un ritmo que se va apagando
+      const ruido = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+      const d = ruido.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+      const cascabel = (t: number, vol: number) => {
+        const s = ctx.createBufferSource();
+        s.buffer = ruido;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.value = 7000 + Math.random() * 2500; f.Q.value = 6;
+        const v = ctx.createGain(); v.gain.value = vol;
+        s.connect(f).connect(v).connect(salida);
+        s.start(t);
+      };
+      for (let i = 0; i < 18; i++) cascabel(t0 + i * 0.11 + (i % 2) * 0.02, 0.9 * (1 - i / 22));
+
+      // Arpegio de campana (Mi, Sol, Do, Mi) y un Do final más largo
+      [1318.5, 1568, 2093, 2637].forEach((f, i) => campana(f, t0 + 0.15 + i * 0.16, 0.55));
+      campana(2093, t0 + 0.9, 0.7, 2.2);
+
+      setTimeout(() => ctx.close().catch(() => {}), 3500);
+    }
+
+    if (!yaSono()) {
+      const eventos = ['pointerdown', 'keydown', 'touchstart'] as const;
+      const una = () => {
+        eventos.forEach((e) => removeEventListener(e, una, true));
+        if (yaSono()) return;
+        try { sessionStorage.setItem(CLAVE, '1'); } catch {}
+        try { campanas(); } catch {}
+      };
+      eventos.forEach((e) => addEventListener(e, una, { capture: true, passive: true }));
+    }
+  </script>
+)}

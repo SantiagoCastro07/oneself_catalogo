@@ -6,6 +6,7 @@ import Pie from '../components/Pie.astro';
 import tienda from '../data/tienda.json';
 import { url } from '../lib/url';
 import Pixeles from '../components/Pixeles.astro';
+import SonidoNavidad from '../components/SonidoNavidad.astro';
 
 interface Props {
   titulo: string;          // sin " | OneSelf": se agrega solo
@@ -50,6 +51,7 @@ const og = imagenOg ? new URL(imagenOg, Astro.site).href : undefined;
       <slot />
     </main>
     <Pie simple={simple} />
+    <SonidoNavidad />
     <style is:global>
       .saltar:focus { position: fixed; top: 8px; left: 8px; width: auto; height: auto; clip: auto; z-index: 100; background: var(--ink); color: var(--on-ink); padding: 8px 12px; border-radius: var(--radius); }
     </style>

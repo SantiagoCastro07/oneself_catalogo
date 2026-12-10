@@ -5,6 +5,8 @@ import { Image } from 'astro:assets';
 import { url } from '../lib/url';
 import { ETIQUETA_TAMANO } from '../lib/catalogo';
 import { type ComboResuelto, precioDesdeCombo, ahorroMaximo, formatoPrecio } from '../lib/combos';
+import { slugsCombosNavidad } from '../lib/navidad';
+import MonoRegalo from './MonoRegalo.astro';
 
 interface Props { c: ComboResuelto; prioridad?: boolean }
 const { c, prioridad = false } = Astro.props;
@@ -15,9 +17,10 @@ const opDesde = c.opciones.find((o) => o.precio === desde && o.estado !== 'agota
 const antes = opDesde && opDesde.individual > opDesde.precio ? opDesde.individual : 0;
 const pctDto = antes ? Math.round((1 - desde / antes) * 100) : 0;
 const n = c.perfumes.length;
+const navidad = slugsCombosNavidad().includes(c.combo.id); // combo de Navidad: tarjeta decorada
 const tamanos = c.opciones.filter((o) => o.estado !== 'agotado').map((o) => `${n} × ${ETIQUETA_TAMANO[o.tamano]}`);
 ---
-<a class:list={['tcombo', { 'is-agotado': c.agotado }]} href={url(`combos/${c.combo.id}`)}>
+<a class:list={['tcombo', { 'is-agotado': c.agotado, 'tcombo--navidad': navidad }]} href={url(`combos/${c.combo.id}`)}>
   <div class="tcombo__foto">
     <Image
       src={c.combo.data.imagen}
@@ -28,10 +31,12 @@ const tamanos = c.opciones.filter((o) => o.estado !== 'agotado').map((o) => `${n
       fetchpriority={prioridad ? 'high' : 'auto'}
       decoding="async"
     />
+    {navidad && <span class="tnav__mono"><MonoRegalo /></span>}
+    {navidad && <span class="tnav__cinta">Navidad</span>}
     {c.agotado ? <span class="sello sello--agotado">Agotado</span> : ahorro > 0 && <span class="sello">Ahorras {formatoPrecio(ahorro)}</span>}
     {!c.agotado && pctDto > 0 && <span class="sello-dto">-{pctDto}%</span>}
   </div>
-  <p class="tcombo__marca">{c.marca || 'Combo'}</p>
+  <p class="tcombo__marca">{navidad ? '🎁 Listo para regalar' : c.marca || 'Combo'}</p>
   <h3 class="tcombo__nombre">{c.combo.data.nombre}</h3>
   <p class="tcombo__precio">{c.agotado ? formatoPrecio(desde) : <>Desde {formatoPrecio(desde)}{antes > 0 && <s class="tcombo__antes">{formatoPrecio(antes)}</s>}</>}</p>
   {!c.agotado && <p class="tcombo__tam">{tamanos.join(' · ')}</p>}
@@ -51,4 +56,18 @@ const tamanos = c.opciones.filter((o) => o.estado !== 'agotado').map((o) => `${n
   .is-agotado .tcombo__precio { color: var(--ink-3); text-decoration: line-through; }
   .tcombo__antes { margin-left: 6px; color: var(--ink-3); font-size: 13.5px; }
   .tcombo__tam { margin-top: 2px; font-size: 12.5px; color: var(--ink-2); }
+
+  /* Combos de Navidad: fondo verde con nieve dorada, marco dorado, moño rojo y cinta "Navidad" */
+  .tcombo--navidad .tcombo__foto { background:
+      radial-gradient(rgba(243,213,138,.55) 1px, transparent 1.6px) 0 0 / 22px 22px,
+      radial-gradient(rgba(255,255,255,.35) 1px, transparent 1.6px) 11px 11px / 22px 22px,
+      radial-gradient(120% 100% at 50% 110%, #FFF8E7 0%, #F3EBD6 38%, #2E6B52 39%, #17533F 70%, #0C3326 100%);
+    border-radius: 10px; box-shadow: inset 0 0 0 2px #C9A24A, inset 0 0 0 5px rgba(201,162,74,.25); }
+  .tcombo--navidad .tcombo__foto img { filter: drop-shadow(0 10px 14px rgba(0,0,0,.28)); }
+  .tcombo--navidad .sello { top: auto; bottom: 10px; left: 10px; background: #FFF8E7; color: #0C3326; font-weight: 600; border: 1px solid #C9A24A; border-radius: 999px; padding: 3px 10px; }
+  .tnav__mono { position: absolute; z-index: 2; top: -6px; left: 50%; width: 64px; margin-left: -32px; transition: transform 300ms ease; }
+  .tnav__cinta { position: absolute; z-index: 1; top: 16px; left: -34px; width: 130px; transform: rotate(-45deg); background: #C8202F; color: #fff; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 4px 0; box-shadow: 0 2px 4px rgba(0,0,0,.25), inset 0 1px 0 #E9C774, inset 0 -1px 0 #E9C774; }
+  @media (hover: hover) { .tcombo--navidad:hover .tnav__mono { transform: rotate(-6deg) scale(1.06); } }
+  .tcombo--navidad .tcombo__marca { color: #C8202F; font-weight: 500; }
+  .tcombo--navidad .tcombo__nombre { font-family: var(--font-display); font-size: 18px; color: #0C3326; }
 </style>
