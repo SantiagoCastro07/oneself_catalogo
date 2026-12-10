@@ -42,6 +42,7 @@ export interface DatosEnvio {
   codigo?: string;   // código de la promo vigente (ej. BLACKFRIDAY)
   regalo?: string;   // regalo ganado (ej. "un decant de 3 ml sorpresa")
   frasco?: string[]; // beneficios por llevar frasco completo (regalo, descuento por haber probado)
+  empaque?: { precio: number; para?: string; mensaje?: string }; // "Es para regalo" (temporada navideña)
 }
 
 /** Pedido completo con datos de envío, listo para despachar sin volver a preguntar. */
@@ -49,6 +50,7 @@ export function mensajeCompleto(lineas: LineaPedido[], d: DatosEnvio): string {
   const total = lineas.reduce((s, l) => s + l.precio * l.cantidad, 0);
   const n = lineas.reduce((s, l) => s + l.cantidad, 0);
   const fila = (k: string, v?: string) => (v && v.trim() ? [`${k}: ${v.trim()}`] : []);
+  const empaque = d.empaque?.precio || 0;
   return [
     'Hola OneSelf, quiero hacer este pedido:',
     ...(d.codigo ? [`Código: *${d.codigo}*`] : []),
@@ -58,10 +60,12 @@ export function mensajeCompleto(lineas: LineaPedido[], d: DatosEnvio): string {
     `Subtotal (${n} ${n === 1 ? 'artículo' : 'artículos'}): ${pesos(total)}`,
     ...(d.envio
       ? [`${d.envio.nombre}: ${d.envio.precio ? pesos(d.envio.precio) : `gratis${d.envio.motivo ? ` (${d.envio.motivo.charAt(0).toLowerCase() + d.envio.motivo.slice(1)})` : ''}`}`,
-         `*Total: ${pesos(total + d.envio.precio)}*`]
-      : ['Envío: por confirmar']),
+         ...(d.empaque ? [`Empaque de regalo: ${empaque ? pesos(empaque) : 'gratis'}`] : []),
+         `*Total: ${pesos(total + d.envio.precio + empaque)}*`]
+      : [...(d.empaque ? [`Empaque de regalo: ${empaque ? pesos(empaque) : 'gratis'}`] : []), 'Envío: por confirmar']),
     ...(d.regalo ? [`🎁 Regalo: ${d.regalo}`] : []),
     ...(d.frasco?.length ? ['', '*FRASCO*', ...d.frasco.map((t) => `• ${t}`)] : []),
+    ...(d.empaque ? ['', '*🎁 ES PARA REGALO*', ...fila('Para', d.empaque.para), ...fila('Tarjeta', d.empaque.mensaje), ...(d.empaque.para?.trim() || d.empaque.mensaje?.trim() ? [] : ['Sin tarjeta'])] : []),
     '',
     '*DATOS DE ENVÍO*',
     `Nombre: ${d.nombre.trim()} ${d.apellidos.trim()}`,

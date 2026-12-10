@@ -4,8 +4,12 @@ import TarjetaCombo from '../../components/TarjetaCombo.astro';
 import ChipsCatalogo from '../../components/ChipsCatalogo.astro';
 import { url } from '../../lib/url';
 import { combosActivos } from '../../lib/combos';
+import { slugsCombosNavidad } from '../../lib/navidad';
 
-const combos = await combosActivos();
+// En Navidad los combos navideños van primero, en el orden de tienda.json
+const nav = slugsCombosNavidad();
+const rango = (id: string) => (nav.includes(id) ? nav.indexOf(id) : nav.length);
+const combos = (await combosActivos()).map((c, i) => ({ c, i })).sort((a, b) => rango(a.c.combo.id) - rango(b.c.combo.id) || a.i - b.i).map((x) => x.c);
 const descripcion = 'Combos de decants originales: varios perfumes del mismo tamaño a un mejor precio que por separado. Envíos a toda Colombia.';
 ---
 <Base titulo="Combos de decants" descripcion={descripcion}>

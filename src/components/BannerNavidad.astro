@@ -1,0 +1,91 @@
+---
+// Banner de Navidad (tienda.json → navidad). Cuenta regresiva al último día para pedir:
+// primero el corte nacional (llega antes de Nochebuena a toda Colombia), luego el corte local
+// (Cúcuta y alrededores) y después solo un saludo. La fase la decide el navegador, así cambia
+// sola sin recompilar; al recompilar después de 'hasta' ya no se genera.
+import { url } from '../lib/url';
+import { navidad, navidadActiva, fechaLarga } from '../lib/navidad';
+
+const activo = navidadActiva() && !!navidad;
+const nac = navidad?.corteNacional || '';
+const loc = navidad?.corteLocal || '';
+const textos = {
+  nacional: `Pide hasta el ${nac ? fechaLarga(nac) : ''} y tu regalo llega antes de Nochebuena a toda Colombia.`,
+  local: `En Cúcuta, Los Patios y Villa del Rosario aún llegamos a tiempo: pide hasta el ${loc ? fechaLarga(loc) : ''}.`,
+  saludo: 'Gracias por regalar OneSelf. Que estas fiestas huelan increíble.',
+};
+---
+{activo && (
+  <section class="bnav" data-bnav data-nacional={nac} data-local={loc} data-textos={JSON.stringify(textos)} aria-label="Navidad OneSelf">
+    <div class="bnav__luces" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <span style={`--i:${i}`}></span>)}</div>
+    <div class="wrap bnav__in">
+      <div class="bnav__txt">
+        <p class="bnav__tit display" data-bnav-tit>Navidad OneSelf</p>
+        <p class="bnav__sub" data-bnav-sub>{textos.nacional}</p>
+      </div>
+      <div class="bnav__reloj" data-bnav-reloj>
+        <p class="bnav__estado">Quedan</p>
+        <div class="bnav__cifras" role="timer" aria-live="off">
+          <span><b data-d>--</b>días</span>
+          <span><b data-h>--</b>horas</span>
+          <span><b data-m>--</b>min</span>
+          <span><b data-s>--</b>seg</span>
+        </div>
+      </div>
+      <a class="bnav__btn" href={url('regalos')}>Ideas para regalar</a>
+    </div>
+  </section>
+)}
+
+<style>
+  .bnav { position: relative; overflow: hidden; background: radial-gradient(120% 140% at 50% 0%, #17533F 0%, #0C3326 60%, #08261C 100%); color: #FFF8E7; border-bottom: 3px solid #C9A24A; }
+  .bnav__in { position: relative; display: grid; gap: var(--s4); justify-items: center; text-align: center; padding-top: calc(var(--s5) + 10px); padding-bottom: var(--s5); }
+  .bnav__tit { font-size: clamp(28px, 8vw, 42px); line-height: 1; color: #F3D58A; text-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  .bnav__sub { margin-top: var(--s2); font-size: 15.5px; color: rgba(255,248,231,.9); max-width: 46ch; }
+  .bnav__estado { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,248,231,.7); margin-bottom: var(--s2); }
+  .bnav__cifras { display: flex; gap: var(--s2); justify-content: center; }
+  .bnav__cifras span { display: grid; justify-items: center; min-width: 58px; padding: var(--s2) var(--s1); border: 1px solid rgba(243,213,138,.35); background: rgba(255,255,255,.04); border-radius: 8px; font-size: 11px; color: rgba(255,248,231,.7); text-transform: uppercase; letter-spacing: .06em; }
+  .bnav__cifras b { font-size: 26px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1.1; }
+  .bnav__btn { display: inline-block; background: #C9A24A; color: #0C3326; font-weight: 600; padding: 12px 26px; border-radius: 999px; letter-spacing: .02em; transition: background var(--t), transform var(--t); }
+  .bnav__btn:hover { background: #E2BE68; transform: translateY(-1px); }
+
+  /* Guirnalda de luces que titilan arriba */
+  .bnav__luces { position: absolute; top: 0; left: 0; right: 0; height: 22px; display: flex; justify-content: space-around; }
+  .bnav__luces::before { content: ''; position: absolute; left: -2%; right: -2%; top: -14px; height: 26px; border-bottom: 1.5px solid rgba(255,248,231,.35); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+  .bnav__luces span { position: relative; top: 9px; width: 7px; height: 10px; border-radius: 50% 50% 45% 45%; background: var(--c, #F3D58A); box-shadow: 0 0 8px 2px var(--c, #F3D58A); animation: bnav-titila 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.37s); }
+  .bnav__luces span:nth-child(3n+1) { --c: #F06A6A; }
+  .bnav__luces span:nth-child(3n+2) { --c: #F3D58A; }
+  .bnav__luces span:nth-child(3n) { --c: #8FE0B5; }
+  .bnav__luces span:nth-child(even) { top: 12px; }
+  @keyframes bnav-titila { 0%, 100% { opacity: 1; } 50% { opacity: .35; box-shadow: 0 0 2px 0 var(--c, #F3D58A); } }
+
+  @media (min-width: 900px) {
+    .bnav__in { grid-template-columns: 1fr auto auto; text-align: left; justify-items: start; align-items: center; gap: var(--s6); }
+    .bnav__estado { text-align: center; }
+  }
+</style>
+
+<script>
+  const el = document.querySelector<HTMLElement>('[data-bnav]');
+  if (el) {
+    const textos = JSON.parse(el.dataset.textos || '{}');
+    const nac = Date.parse(el.dataset.nacional || '') || 0;
+    const loc = Date.parse(el.dataset.local || '') || 0;
+    const q = (s: string) => el.querySelector<HTMLElement>(`[data-${s}]`)!;
+    const [d, h, m, s, sub, tit, reloj] = [q('d'), q('h'), q('m'), q('s'), q('bnav-sub'), q('bnav-tit'), q('bnav-reloj')];
+    const dos = (n: number) => String(n).padStart(2, '0');
+    const tic = () => {
+      const ahora = Date.now();
+      const meta = ahora < nac ? nac : ahora < loc ? loc : 0;
+      sub.textContent = ahora < nac ? textos.nacional : ahora < loc ? textos.local : textos.saludo;
+      if (!meta) { tit.textContent = '¡Feliz Navidad!'; reloj.hidden = true; return; }
+      const t = Math.floor((meta - ahora) / 1000);
+      d.textContent = dos(Math.floor(t / 86400));
+      h.textContent = dos(Math.floor((t % 86400) / 3600));
+      m.textContent = dos(Math.floor((t % 3600) / 60));
+      s.textContent = dos(t % 60);
+      setTimeout(tic, 1000 - (ahora % 1000));
+    };
+    tic();
+  }
+</script>

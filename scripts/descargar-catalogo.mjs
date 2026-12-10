@@ -53,7 +53,25 @@ const conDescuento = (p) => !promoVigente ? p : {
   variantes: p.variantes.map((v) => ({ ...v, antes: v.precio, precio: Math.floor((v.precio * (1 - dto)) / 100) * 100 })),
 };
 if (promoVigente) console.log(`Promo vigente: ${Math.round(dto * 100)}% de descuento en el catálogo hasta ${tienda.promo.hasta}.`);
-for (const [slug, p] of Object.entries(catalogo.perfumes)) escribir(src('content', 'perfumes', `${slug}.json`), { ...conDescuento(p), imagenes: p.imagenes.map(ruta) });
+
+// Los 12 días de OneSelf (tienda.json → navidad.dias): el perfume del día lleva su descuento en los decants,
+// solo si hoy (hora de Colombia) es su fecha. Por eso la web se recompila cada medianoche (workflow diario).
+// ONESELF_HOY=AAAA-MM-DD simula otro día (solo para revisar en local).
+const nav = tienda.navidad;
+const navActiva = nav?.hasta && Date.now() >= Date.parse(nav.desde) && Date.now() < Date.parse(nav.hasta);
+const hoy = process.env.ONESELF_HOY || new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+const delDia = navActiva ? (nav.dias || []).find((d) => d.fecha === hoy && d.descuento > 0) : undefined;
+const conOfertaDelDia = (slug, p) => {
+  if (!delDia || delDia.perfume !== slug) return p;
+  return { ...p, variantes: p.variantes.map((v) => v.tamano === 'frasco' ? v
+    : { ...v, antes: v.antes ?? v.precio, precio: Math.floor((v.precio * (1 - delDia.descuento)) / 100) * 100 }) };
+};
+if (delDia) {
+  if (!catalogo.perfumes[delDia.perfume]) console.warn(`Oferta del día ${hoy}: el perfume "${delDia.perfume}" no existe en el catálogo.`);
+  else console.log(`Oferta del día ${hoy}: ${delDia.perfume} con ${Math.round(delDia.descuento * 100)}% en decants.`);
+}
+
+for (const [slug, p] of Object.entries(catalogo.perfumes)) escribir(src('content', 'perfumes', `${slug}.json`), { ...conOfertaDelDia(slug, conDescuento(p)), imagenes: p.imagenes.map(ruta) });
 for (const [slug, c] of Object.entries(catalogo.combos || {})) escribir(src('content', 'combos', `${slug}.json`), { ...c, imagen: ruta(c.imagen) });
 
 // Fotos: de a 8 a la vez
