@@ -6,7 +6,7 @@
   "scripts": {
     "catalogo": "node scripts/descargar-catalogo.mjs",
     "dev": "npm run catalogo && astro dev",
-    "build": "npm run catalogo && astro build",
+    "build": "ONESELF_HOY=2026-12-14 npm run catalogo && ONESELF_HOY=2026-12-14 astro build",
     "preview": "astro preview",
     "vista": "npm run catalogo && node scripts/vista.mjs"
   },
