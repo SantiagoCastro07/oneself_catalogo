@@ -60,7 +60,7 @@ const dia = (f: string) => Number(f.slice(8, 10));
 )}
 
 <style>
-  .doce { margin-top: var(--s7); padding: var(--s7) 0; background: linear-gradient(180deg, #0C3326, #08261C); color: #FFF8E7; position: relative; overflow: hidden; }
+  .doce { margin-top: var(--s7); padding: var(--s7) 0; background: linear-gradient(180deg, #0A1F44, #06142E); color: #FFF8E7; position: relative; overflow: hidden; }
   .doce::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(243,213,138,.18) 1px, transparent 1.5px); background-size: 26px 26px; pointer-events: none; }
   .doce .wrap { position: relative; }
   .doce__eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #E9C774; }
@@ -87,7 +87,7 @@ const dia = (f: string) => Number(f.slice(8, 10));
   @keyframes caja { 0%, 100% { transform: rotate(0); } 8% { transform: rotate(-8deg); } 16% { transform: rotate(8deg); } 24% { transform: rotate(0); } }
   .doce__dia.is-pasado { opacity: .5; }
   .doce__dia.is-hoy { background: #C9A24A; border-color: #C9A24A; }
-  .doce__dia.is-hoy .doce__num, .doce__dia.is-hoy .doce__mes, .doce__dia.is-hoy .doce__ya { color: #0C3326; font-weight: 600; }
+  .doce__dia.is-hoy .doce__num, .doce__dia.is-hoy .doce__mes, .doce__dia.is-hoy .doce__ya { color: #0A1F44; font-weight: 600; }
   @media (min-width: 768px) {
     .doce { padding: var(--s8) 0; }
     .doce__tit { font-size: 40px; }
