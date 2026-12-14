@@ -4,7 +4,12 @@
 name: Recompilar diario
 on:
   schedule:
-    - cron: '5 5 * * *' # 12:05 a. m. hora Colombia (la oferta de "Los 12 días" cambia a medianoche)
+    # GitHub atrasa (a veces horas) o se salta las tareas programadas, así que se programa varias veces en la
+    # madrugada: recompilar de más no hace daño y basta con que una corra a tiempo para cambiar la oferta del día.
+    - cron: '5 5 * * *'  # 12:05 a. m. hora Colombia
+    - cron: '35 5 * * *' # 12:35 a. m.
+    - cron: '15 6 * * *' # 1:15 a. m.
+    - cron: '15 7 * * *' # 2:15 a. m.
   workflow_dispatch:
 jobs:
   recompilar:
