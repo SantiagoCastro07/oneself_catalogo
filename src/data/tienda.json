@@ -43,7 +43,7 @@
     "_notaDias": "Los 12 días de OneSelf: cada día un perfume con descuento solo ese día (decants, no frascos). descuento = 0.2 es 20%. Necesita que la web se recompile cada medianoche (workflow 'Recompilar diario').",
     "dias": [
       { "fecha": "2026-12-14", "perfume": "eros-edp", "descuento": 0.3 },
-      { "fecha": "2026-12-15", "perfume": "yara", "descuento": 0.3 },
+      { "fecha": "2026-12-15", "perfume": "hawas-sapphire", "descuento": 0.3 },
       { "fecha": "2026-12-16", "perfume": "hawas-tropical", "descuento": 0.3 },
       { "fecha": "2026-12-17", "perfume": "le-male-elixir", "descuento": 0.3 },
       { "fecha": "2026-12-18", "perfume": "bright-crystal", "descuento": 0.3 },
