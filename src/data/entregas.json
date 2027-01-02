@@ -3,9 +3,9 @@
   "titulo": "Entregas reales",
   "subtitulo": "Pedidos que ya llegaron a sus dueños. Sin filtros, sin montajes.",
   "contador": {
-    "_nota": "Pedidos entregados y clientes distintos según las ventas registradas en el Manager (calculado el 2027-01-01). Vacío = no se muestra.",
-    "pedidos": 77,
-    "clientes": 57
+    "_nota": "Pedidos entregados y clientes distintos según OneSelf (2027-01-01). Se muestran con + delante. Vacío = no se muestra.",
+    "pedidos": 700,
+    "clientes": 400
   },
   "items": [
     { "foto": "entrega-amethyst-1.jpeg", "perfume": "amethyst", "ciudad": "", "cliente": "", "texto": "" }
