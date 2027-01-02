@@ -55,6 +55,12 @@
       { "fecha": "2026-12-24", "perfume": "212-vip-black", "descuento": 0.3 }
     ]
   },
+  "masPedidos": {
+    "_nota": "Sección Los más pedidos del inicio, en orden (slugs del Manager). Sale de las ventas registradas en el Manager (pedidos no cancelados). Los agotados se saltan solos; se muestran hasta 10.",
+    "titulo": "Los más pedidos",
+    "subtitulo": "Lo que más se llevan nuestros clientes. Si no sabes por dónde empezar, empieza aquí.",
+    "perfumes": ["eros-flame", "art-of-universe", "supremacy-collector", "212-vip-black", "odyssey-aqua", "valentino-born-in-roma-intense", "stronger-with-you-intensely", "9am-dive", "musamam-black-intense", "9am-pour-femme", "9pm-night-out", "bois-imperial", "hawas-kobra"]
+  },
   "regalo": {
     "_nota": "Decant de regalo por compra. 'desde' = monto normal del pedido (productos, sin envío); 'promoDesde' = monto mientras la promo está vigente (entre promo.desde y promo.hasta). Sin esta sección no hay regalo.",
     "texto": "un decant de 3 ml sorpresa",

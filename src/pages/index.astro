@@ -32,10 +32,12 @@ const combosNav = slugsNav.map((s) => combos.find((c) => c.combo.id === s)).filt
 const combosInicio = combosNav.length ? combosNav : combos;
 const tituloCombos = combosNav.length ? 'Combos de Navidad' : promoHoy ? 'Combos Black Friday' : 'Combos';
 const nuevos = disponibles.filter((p) => esNuevo(p));
+// Los más pedidos: orden de tienda.json, sin agotados, hasta 10
+const masPedidos = tienda.masPedidos.perfumes.map((s) => disponibles.find((p) => p.id === s)).filter((p) => !!p).slice(0, 10);
 const destacados = disponibles.filter((p) => p.data.etiquetas.includes('destacado'));
 // Sin destacados marcados todavía: mostrar una selección variada (uno por marca, en orden recomendado)
 const vistaMarca = new Set<string>();
-const seleccion = destacados.length >= 4 ? destacados.slice(0, 8) : disponibles.filter((p) => !nuevos.includes(p) && !vistaMarca.has(p.data.marca.id) && vistaMarca.add(p.data.marca.id)).slice(0, 8);
+const seleccion = destacados.length >= 4 ? destacados.slice(0, 8) : disponibles.filter((p) => !nuevos.includes(p) && !masPedidos.includes(p) && !vistaMarca.has(p.data.marca.id) && vistaMarca.add(p.data.marca.id)).slice(0, 8);
 const tituloSeleccion = destacados.length >= 4 ? 'Favoritos de OneSelf' : 'Para empezar a descubrir';
 
 // Categorías con foto representativa
@@ -102,6 +104,21 @@ const DESC_TAMANO: Record<string, string> = {
       {combosNav.length > 0 && <p class="muted combos-home__intro">Regalos listos para entregar: varios decants juntos a mejor precio. ¿No sabes cuál? <a href={url('regalos')}>Te ayudamos a escoger</a>.</p>}
       {!combosNav.length && promoHoy && <p class="muted combos-home__intro">3 decants juntos con hasta 20% de descuento sobre la suma. Prueba varios y quédate con tu favorito.</p>}
       <div class="rejilla-combos">{combosInicio.map((c) => <TarjetaCombo c={c} />)}</div>
+    </section>
+  )}
+
+  {masPedidos.length >= 4 && (
+    <section class="wrap seccion top">
+      <div class="seccion__cab"><h2 class="display">{tienda.masPedidos.titulo}</h2><a class="seccion__mas" href={url('catalogo')}>Ver catálogo <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
+      <p class="muted top__intro">{tienda.masPedidos.subtitulo}</p>
+      <ol class="carril top__lista">
+        {masPedidos.map((p, i) => (
+          <li class="carril__item top__item">
+            <span class:list={['top__n', 'display', { 'top__n--podio': i < 3 }]}><span class="sr">Puesto </span>#{i + 1}</span>
+            <Tarjeta p={p!} marca={marcas[p!.data.marca.id]} />
+          </li>
+        ))}
+      </ol>
     </section>
   )}
 
@@ -208,6 +225,11 @@ const DESC_TAMANO: Record<string, string> = {
   .carril::-webkit-scrollbar { display: none; }
   .carril__item { scroll-snap-align: start; min-width: 0; }
 
+  .top__intro { margin: calc(var(--s2) * -1) 0 var(--s4); max-width: 60ch; }
+  .top__lista { list-style: none; }
+  .top__n { display: inline-block; margin-bottom: var(--s2); font-size: 22px; line-height: 1; color: var(--ink-3, #777); }
+  .top__n--podio { color: #B8892B; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .tamanos-home { margin-top: var(--s7); background: var(--ink); color: var(--on-ink); padding: var(--s7) 0; }
   .tamanos-home .muted { color: #A9B0BB; }
   .tamanos-home__intro { max-width: 60ch; margin-top: calc(var(--s2) * -1); }
@@ -247,6 +269,7 @@ const DESC_TAMANO: Record<string, string> = {
     .seccion__cab h2, .porque h2 { font-size: 34px; }
     .cats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); }
     .carril { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; gap: var(--s5); }
+    .top__lista { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .tamanos-home { margin-top: var(--s8); padding: var(--s8) 0; }
     .tam-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); }
     .rejilla-home { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s7) var(--s5); }
