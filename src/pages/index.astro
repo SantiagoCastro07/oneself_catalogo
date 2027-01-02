@@ -7,6 +7,7 @@ import BannerPromo from '../components/BannerPromo.astro';
 import BannerNavidad from '../components/BannerNavidad.astro';
 import AdornosNavidad from '../components/AdornosNavidad.astro';
 import DoceDias from '../components/DoceDias.astro';
+import Entregas from '../components/Entregas.astro';
 import { navidadActiva, slugsCombosNavidad } from '../lib/navidad';
 import { Image } from 'astro:assets';
 import imagenHero from '../assets/hero.jpg';
@@ -21,7 +22,7 @@ import { CATEGORIAS } from '../lib/categorias';
 import { TAMANO_TEXTO } from '../lib/whatsapp';
 import tienda from '../data/tienda.json';
 
-const { perfumes, marcas, marcasTop } = await datosNavegacion();
+const { perfumes, marcas } = await datosNavegacion();
 const disponibles = perfumes.filter((p) => !agotado(p));
 const combos = (await combosActivos()).filter((c) => !c.agotado);
 const promoHoy = promoActiva(); // al compilar
@@ -29,19 +30,14 @@ const esNavidad = navidadActiva();
 // En Navidad: primero los combos navideños (en el orden de tienda.json); si aún no hay, se ven todos como siempre
 const slugsNav = slugsCombosNavidad();
 const combosNav = slugsNav.map((s) => combos.find((c) => c.combo.id === s)).filter((c) => !!c);
-const combosInicio = combosNav.length ? combosNav : combos;
+// Fuera de Navidad solo 3 combos en el inicio (el resto en /combos)
+const combosInicio = combosNav.length ? combosNav : combos.slice(0, 3);
 const tituloCombos = combosNav.length ? 'Combos de Navidad' : promoHoy ? 'Combos Black Friday' : 'Combos';
 const nuevos = disponibles.filter((p) => esNuevo(p));
 // Los más pedidos: orden de tienda.json, sin agotados, hasta 10
 const masPedidos = tienda.masPedidos.perfumes.map((s) => disponibles.find((p) => p.id === s)).filter((p) => !!p).slice(0, 10);
-const destacados = disponibles.filter((p) => p.data.etiquetas.includes('destacado'));
-// Sin destacados marcados todavía: mostrar una selección variada (uno por marca, en orden recomendado)
-const vistaMarca = new Set<string>();
-const seleccion = destacados.length >= 4 ? destacados.slice(0, 8) : disponibles.filter((p) => !nuevos.includes(p) && !masPedidos.includes(p) && !vistaMarca.has(p.data.marca.id) && vistaMarca.add(p.data.marca.id)).slice(0, 8);
-const tituloSeleccion = destacados.length >= 4 ? 'Favoritos de OneSelf' : 'Para empezar a descubrir';
-
 // Categorías con foto representativa
-const usadas = new Set<Perfume>([...nuevos]);
+const usadas = new Set<Perfume>([...nuevos, ...masPedidos]);
 const cats = ['hombre', 'mujer', 'unisex', 'arabes'].map((s) => CATEGORIAS.find((c) => c.slug === s)!).map((c) => {
   const lista = disponibles.filter(c.filtro);
   const foto = lista.find((p) => !usadas.has(p)) || lista[0];
@@ -55,12 +51,6 @@ const tamanos = (['3ml', '5ml', '10ml', 'frasco'] as const).map((t) => {
   const precios = disponibles.flatMap((p) => p.data.variantes.filter((v) => v.tamano === t && pedible(v)).map((v) => v.precio));
   return { t, desde: precios.length ? Math.min(...precios) : 0, n: precios.length };
 }).filter((x) => x.n > 0);
-const DESC_TAMANO: Record<string, string> = {
-  '3ml': 'Para conocer un perfume de diseñador o nicho.',
-  '5ml': 'Para probarlo varios días, en tu piel y tu rutina.',
-  '10ml': 'Para usarlo seguido o llevarlo contigo.',
-  frasco: 'Para cuando ya sabes que es el tuyo. Envío incluido.',
-};
 ---
 <Base titulo="OneSelf" descripcion={tienda.descripcion}>
   <BannerPromo />
@@ -98,15 +88,6 @@ const DESC_TAMANO: Record<string, string> = {
 
   <DoceDias />
 
-  {combosInicio.length > 0 && (
-    <section class="wrap seccion">
-      <div class="seccion__cab"><h2 class="display">{tituloCombos}</h2><a class="seccion__mas" href={url('combos')}>Ver todo <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
-      {combosNav.length > 0 && <p class="muted combos-home__intro">Regalos listos para entregar: varios decants juntos a mejor precio. ¿No sabes cuál? <a href={url('regalos')}>Te ayudamos a escoger</a>.</p>}
-      {!combosNav.length && promoHoy && <p class="muted combos-home__intro">3 decants juntos con hasta 20% de descuento sobre la suma. Prueba varios y quédate con tu favorito.</p>}
-      <div class="rejilla-combos">{combosInicio.map((c) => <TarjetaCombo c={c} />)}</div>
-    </section>
-  )}
-
   {masPedidos.length >= 4 && (
     <section class="wrap seccion top">
       <div class="seccion__cab"><h2 class="display">{tienda.masPedidos.titulo}</h2><a class="seccion__mas" href={url('catalogo')}>Ver catálogo <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
@@ -119,6 +100,13 @@ const DESC_TAMANO: Record<string, string> = {
           </li>
         ))}
       </ol>
+    </section>
+  )}
+
+  {nuevos.length > 0 && (
+    <section class="wrap seccion">
+      <div class="seccion__cab"><h2 class="display">Lo nuevo</h2><a class="seccion__mas" href={url('catalogo/nuevos')}>Ver todo <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
+      <div class="carril">{nuevos.map((p) => <div class="carril__item"><Tarjeta p={p} marca={marcas[p.data.marca.id]} /></div>)}</div>
     </section>
   )}
 
@@ -135,42 +123,16 @@ const DESC_TAMANO: Record<string, string> = {
     </div>
   </section>
 
-  {nuevos.length > 0 && (
+  {combosInicio.length > 0 && (
     <section class="wrap seccion">
-      <div class="seccion__cab"><h2 class="display">Lo nuevo</h2><a class="seccion__mas" href={url('catalogo/nuevos')}>Ver todo <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
-      <div class="carril">{nuevos.map((p) => <div class="carril__item"><Tarjeta p={p} marca={marcas[p.data.marca.id]} /></div>)}</div>
+      <div class="seccion__cab"><h2 class="display">{tituloCombos}</h2><a class="seccion__mas" href={url('combos')}>{combos.length > combosInicio.length ? `Ver los ${combos.length}` : 'Ver todo'} <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
+      {combosNav.length > 0 && <p class="muted combos-home__intro">Regalos listos para entregar: varios decants juntos a mejor precio. ¿No sabes cuál? <a href={url('regalos')}>Te ayudamos a escoger</a>.</p>}
+      {!combosNav.length && promoHoy && <p class="muted combos-home__intro">3 decants juntos con hasta 20% de descuento sobre la suma. Prueba varios y quédate con tu favorito.</p>}
+      <div class="rejilla-combos">{combosInicio.map((c) => <TarjetaCombo c={c} />)}</div>
     </section>
   )}
 
-
-  <section class="tamanos-home">
-    <div class="wrap">
-      <div class="seccion__cab"><h2 class="display">Elige cuánto quieres probar</h2></div>
-      <p class="muted tamanos-home__intro">{tienda.textoDecant}</p>
-      <div class="tam-grid">
-        {tamanos.map((x) => (
-          <div class="tam-c">
-            <p class="tam-c__ml display">{x.t === 'frasco' ? 'Frasco' : TAMANO_TEXTO[x.t]}</p>
-            <p class="tam-c__desc">{DESC_TAMANO[x.t]}</p>
-            {rend[x.t] != null && <p class="tam-c__rinde muted">≈ {rend[x.t]} atomizaciones</p>}
-            <p class="tam-c__desde">Desde {formatoPrecio(x.desde)}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap seccion">
-    <div class="seccion__cab"><h2 class="display">{tituloSeleccion}</h2><a class="seccion__mas" href={url('catalogo')}>Ver catálogo <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
-    <div class="rejilla-home">{seleccion.map((p) => <Tarjeta p={p} marca={marcas[p.data.marca.id]} />)}</div>
-  </section>
-
-  <section class="wrap seccion">
-    <div class="seccion__cab"><h2 class="display">Marcas</h2><a class="seccion__mas" href={url('marcas')}>Ver todas <Icono nombre="flecha" clase="icon icon--xs" /></a></div>
-    <ul class="marcas-fila">
-      {marcasTop.map((m) => <li><a class="chip" href={url(`marcas/${m.slug}`)}>{m.nombre}</a></li>)}
-    </ul>
-  </section>
+  <Entregas />
 
   <section class="wrap seccion porque">
     <h2 class="display">Por qué OneSelf</h2>
@@ -179,6 +141,14 @@ const DESC_TAMANO: Record<string, string> = {
       <li><strong>Prueba antes de comprar</strong><span class="muted">Conoce cómo se comporta un perfume en tu piel antes de invertir en el frasco.</span></li>
       <li><strong>Pedido fácil</strong><span class="muted">Eliges en la página, confirmas por WhatsApp y te lo enviamos a toda Colombia.</span></li>
     </ul>
+    <div class="tam-fila" aria-label="Tamaños y precios">
+      <p class="tam-fila__intro muted">{tienda.textoDecant}</p>
+      <ul class="tam-fila__lista">
+        {tamanos.map((x) => (
+          <li><span class="tam-fila__ml display">{x.t === 'frasco' ? 'Frasco' : TAMANO_TEXTO[x.t]}</span><span class="muted">desde {formatoPrecio(x.desde)}{rend[x.t] != null ? ` · ≈ ${rend[x.t]} atomiz.` : ''}</span></li>
+        ))}
+      </ul>
+    </div>
     <a class="porque__link" href={url('nosotros')}>Conoce OneSelf</a>
   </section>
 </Base>
@@ -230,28 +200,23 @@ const DESC_TAMANO: Record<string, string> = {
   .top__n { display: inline-block; margin-bottom: var(--s2); font-size: 22px; line-height: 1; color: var(--ink-3, #777); }
   .top__n--podio { color: #B8892B; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .tamanos-home { margin-top: var(--s7); background: var(--ink); color: var(--on-ink); padding: var(--s7) 0; }
-  .tamanos-home .muted { color: #A9B0BB; }
-  .tamanos-home__intro { max-width: 60ch; margin-top: calc(var(--s2) * -1); }
-  .tam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s5); }
-  .tam-c { border: 1px solid rgba(246,245,242,.18); border-radius: var(--radius); padding: var(--s4); display: grid; gap: var(--s1); align-content: start; }
-  .tam-c__ml { font-size: 28px; line-height: 1; }
-  .tam-c__desc { font-size: 14px; margin-top: var(--s2); }
-  .tam-c__rinde { font-size: 13px; }
-  .tam-c__desde { margin-top: var(--s2); font-weight: 500; }
 
   .combos-home__intro { margin: calc(var(--s2) * -1) 0 var(--s4); max-width: 60ch; }
   .combos-home__intro a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .rejilla-combos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6) var(--s4); }
   @media (min-width: 768px) { .rejilla-combos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 1100px) { .rejilla-combos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  .rejilla-home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6) var(--s3); }
-  .marcas-fila { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
   .porque { border-top: 1px solid var(--line); padding-top: var(--s7); }
   .porque__lista { display: grid; gap: var(--s5); margin-top: var(--s5); }
   .porque__lista li { display: grid; gap: var(--s1); }
   .porque__lista strong { font-weight: 500; font-size: 17px; }
+  .tam-fila { margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--line); }
+  .tam-fila__intro { max-width: 60ch; font-size: 14px; }
+  .tam-fila__lista { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); }
+  .tam-fila__lista li { display: grid; gap: 2px; font-size: 13px; }
+  .tam-fila__ml { font-size: 20px; line-height: 1.1; }
+  @media (min-width: 1024px) { .tam-fila__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .porque__link { display: inline-block; margin-top: var(--s5); text-decoration: underline; text-underline-offset: 3px; }
 
   .solo-movil { display: inline; }
@@ -270,9 +235,6 @@ const DESC_TAMANO: Record<string, string> = {
     .cats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); }
     .carril { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; gap: var(--s5); }
     .top__lista { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .tamanos-home { margin-top: var(--s8); padding: var(--s8) 0; }
-    .tam-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); }
-    .rejilla-home { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s7) var(--s5); }
     .porque__lista { grid-template-columns: repeat(3, 1fr); gap: var(--s6); }
   }
 </style>

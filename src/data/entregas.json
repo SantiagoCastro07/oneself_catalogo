@@ -1,0 +1,13 @@
+{
+  "_nota": "Sección Entregas reales del inicio. Cada foto va en src/assets/entregas/ y se nombra aquí en 'foto'. 'perfume' (slug del Manager), 'ciudad' y 'texto' (lo que dijo el cliente, con su inicial en 'cliente') son opcionales. Solo fotos y comentarios reales, con caras, nombres, números y direcciones tapados. Sin fotos la sección no se muestra.",
+  "titulo": "Entregas reales",
+  "subtitulo": "Pedidos que ya llegaron a sus dueños. Sin filtros, sin montajes.",
+  "contador": {
+    "_nota": "Pedidos entregados y clientes distintos según las ventas registradas en el Manager (calculado el 2027-01-01). Vacío = no se muestra.",
+    "pedidos": 77,
+    "clientes": 57
+  },
+  "items": [
+    { "foto": "entrega-amethyst-1.jpeg", "perfume": "amethyst", "ciudad": "", "cliente": "", "texto": "" }
+  ]
+}

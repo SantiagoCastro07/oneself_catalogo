@@ -1,0 +1,80 @@
+---
+// Entregas reales: fotos y comentarios de pedidos entregados (datos en src/data/entregas.json).
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { url } from '../lib/url';
+import { perfumesActivos } from '../lib/catalogo';
+import datos from '../data/entregas.json';
+import tienda from '../data/tienda.json';
+
+const fotos = import.meta.glob<{ default: ImageMetadata }>('../assets/entregas/*.{jpg,jpeg,png,webp}', { eager: true });
+const porNombre = (n: string) => Object.entries(fotos).find(([k]) => k.endsWith('/' + n))?.[1].default;
+const perfumes = await perfumesActivos();
+const items = datos.items
+  .map((it) => ({ ...it, img: porNombre(it.foto), p: it.perfume ? perfumes.find((p) => p.id === it.perfume) : undefined }))
+  .filter((it) => !!it.img);
+const { pedidos, clientes } = datos.contador;
+---
+{items.length > 0 && (
+  <section class="wrap entregas" aria-labelledby="entregas-tit">
+    <div class="entregas__cab">
+      <div>
+        <h2 id="entregas-tit" class="display">{datos.titulo}</h2>
+        <p class="muted entregas__sub">{datos.subtitulo}</p>
+      </div>
+      {pedidos > 0 && (
+        <p class="entregas__cont">
+          <span><strong class="display">+{pedidos}</strong> pedidos entregados</span>
+          {clientes > 0 && <span><strong class="display">{clientes}</strong> clientes</span>}
+        </p>
+      )}
+    </div>
+    <ul class="entregas__lista">
+      {items.map((it) => (
+        <li class="entrega">
+          <div class="entrega__foto">
+            <Image src={it.img!} alt={it.p ? `Entrega de ${it.p.data.nombre}` : 'Entrega de un pedido de OneSelf'} widths={[280, 420, 560]} sizes="(min-width: 1024px) 280px, 62vw" loading="lazy" />
+          </div>
+          {(it.texto || it.p || it.ciudad) && (
+            <div class="entrega__pie">
+              {it.texto && <p class="entrega__txt">“{it.texto}”</p>}
+              <p class="entrega__meta muted">
+                {it.cliente && <span>{it.cliente}</span>}
+                {it.ciudad && <span>{it.ciudad}</span>}
+                {it.p && <a href={url(`perfume/${it.p.id}`)}>{it.p.data.nombre}</a>}
+              </p>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+    <p class="entregas__mas muted">Más entregas en Instagram: <a href={tienda.instagram} target="_blank" rel="noopener">{tienda.instagramUsuario}</a></p>
+  </section>
+)}
+
+<style>
+  .entregas { margin-top: var(--s7); }
+  .entregas__cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--s3) var(--s5); margin-bottom: var(--s4); }
+  .entregas__cab h2 { font-size: 26px; }
+  .entregas__sub { margin-top: var(--s1); max-width: 48ch; }
+  .entregas__cont { display: flex; gap: var(--s4); font-size: 13.5px; color: var(--ink-3); }
+  .entregas__cont span { display: grid; line-height: 1.2; }
+  .entregas__cont strong { font-size: 24px; color: var(--ink); }
+  .entregas__lista { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: 62%; gap: var(--s3); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); scroll-padding: 0 var(--gutter); }
+  .entregas__lista::-webkit-scrollbar { display: none; }
+  .entrega { scroll-snap-align: start; min-width: 0; display: grid; align-content: start; gap: var(--s2); }
+  .entrega__foto { aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius); background: var(--bg-photo); }
+  .entrega__foto img { width: 100%; height: 100%; object-fit: cover; }
+  .entrega__txt { font-size: 14.5px; line-height: 1.45; }
+  .entrega__meta { display: flex; flex-wrap: wrap; gap: 0 var(--s2); font-size: 13px; }
+  .entrega__meta span + span::before, .entrega__meta span + a::before { content: '·'; margin-right: var(--s2); }
+  .entrega__meta a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .entregas__mas { margin-top: var(--s4); font-size: 14px; }
+  .entregas__mas a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  @media (min-width: 640px) { .entregas__lista { grid-auto-columns: 34%; } }
+  @media (min-width: 1024px) {
+    .entregas { margin-top: var(--s8); }
+    .entregas__cab h2 { font-size: 34px; }
+    .entregas__lista { grid-auto-columns: calc((100% - 3 * var(--s5)) / 4); gap: var(--s5); margin: 0; padding: 0; }
+  }
+</style>
